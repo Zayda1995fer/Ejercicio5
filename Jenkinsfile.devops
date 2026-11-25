@@ -1,0 +1,277 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// PROYECTO INTEGRADOR · Pipeline DevOps del BACKEND (repo Ejercicio5)
+//   CI de la API:  pruebas + JaCoCo -> SonarCloud -> Semgrep (SAST) -> Trivy
+//   CD del sistema: Terraform (Render) -> despliegue API y Cliente -> Postman/Newman -> k6 -> registros
+// Job "ejercicio5-devops" del Jenkins de Docker (puerto 8085), creado por Ansible + JCasC.
+// El job del frontend (ejercicio5cliente-ci) lo dispara con SOLO_DESPLIEGUE=true.
+// El Jenkinsfile de la Practica 3 sigue intacto para el Jenkins de Windows (8080).
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Ejecuta una herramienta en Docker sobre el workspace de este build
+def enContenedor(String imagen, String comando, String extra = '') {
+    sh "docker run --rm --volumes-from jenkins -w \"${env.WORKSPACE}\" ${extra} ${imagen} ${comando}"
+}
+
+// Despliega un servicio de Render (commit opcional) y espera a que quede "live"
+def desplegarRender(String nombre, String serviceId, String commit) {
+    withEnv(["SERVICIO=${nombre}", "SERVICE_ID=${serviceId}", "COMMIT=${commit ?: ''}"]) {
+        sh '''
+            set -e
+            if [ -n "$COMMIT" ]; then cuerpo="{\\"clearCache\\":\\"do_not_clear\\",\\"commitId\\":\\"$COMMIT\\"}";
+            else cuerpo="{\\"clearCache\\":\\"do_not_clear\\"}"; fi
+            respuesta=$(curl -sf -X POST "https://api.render.com/v1/services/$SERVICE_ID/deploys" \
+                -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" -d "$cuerpo")
+            deploy=$(echo "$respuesta" | jq -r '.id')
+            echo "$SERVICIO: deploy $deploy (commit ${COMMIT:-ultimo de main})"
+            for i in $(seq 1 90); do
+                estado=$(curl -sf "https://api.render.com/v1/services/$SERVICE_ID/deploys/$deploy" \
+                    -H "Authorization: Bearer $RENDER_API_KEY" | jq -r '.status')
+                echo "$SERVICIO: $estado"
+                case "$estado" in
+                    live) exit 0 ;;
+                    *failed|canceled|deactivated) echo "Despliegue de $SERVICIO fallido: $estado"; exit 1 ;;
+                esac
+                sleep 10
+            done
+            echo "Tiempo de espera agotado para $SERVICIO"; exit 1
+        '''
+    }
+}
+
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        timeout(time: 75, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '15'))
+    }
+
+    parameters {
+        choice(name: 'IAC_ACCION', choices: ['plan', 'apply', 'ninguna'], description: 'Terraform: solo plan, aplicar cambios en Render, o saltar')
+        booleanParam(name: 'DESPLEGAR', defaultValue: true, description: 'Desplegar en Render si pasan pruebas, calidad y seguridad')
+        booleanParam(name: 'DESPLEGAR_CLIENTE', defaultValue: false, description: 'Desplegar tambien el frontend (ultimo commit de main) en una ejecucion normal')
+        booleanParam(name: 'SOLO_DESPLIEGUE', defaultValue: false, description: 'Saltar el CI del backend (lo usa el job del frontend)')
+        string(name: 'CLIENTE_COMMIT', defaultValue: '', description: 'Commit del frontend a desplegar (lo llena el job del frontend)')
+        booleanParam(name: 'SONAR_BLOQUEANTE', defaultValue: true, description: 'Detener el pipeline si falla el Quality Gate de SonarCloud')
+        booleanParam(name: 'PRUEBA_CARGA', defaultValue: false, description: 'Ejecutar la prueba de rendimiento con k6 contra Render')
+        string(name: 'K6_VUS', defaultValue: '10', description: 'Usuarios virtuales maximos de k6 (carga controlada)')
+        string(name: 'K6_DURACION', defaultValue: '2m', description: 'Duracion de la etapa sostenida de k6')
+    }
+
+    environment {
+        REPORTES = 'reportes'
+        TF_DIR   = 'infra/terraform'
+        TF_STATE = '/var/jenkins_home/tfstate/ejercicio5.tfstate'
+    }
+
+    stages {
+        stage('Preparar') {
+            steps {
+                sh 'mkdir -p "$REPORTES" /var/jenkins_home/tfstate'
+                sh 'java -version && mvn -v && terraform -version && docker version --format "Docker {{.Server.Version}}"'
+                sh 'git log -1 --format="Backend: commit %h - %s (%an, %ad)" > "$REPORTES/commit.txt" && cat "$REPORTES/commit.txt"'
+                script {
+                    if (params.SOLO_DESPLIEGUE) {
+                        echo "Ejecucion disparada por el frontend (commit ${params.CLIENTE_COMMIT ?: 'ultimo de main'}): se omite el CI del backend"
+                    }
+                }
+            }
+        }
+
+        stage('CI backend') {
+            when { expression { !params.SOLO_DESPLIEGUE } }
+            stages {
+                stage('Compilar, probar y cobertura (JUnit + JaCoCo)') {
+                    steps { sh 'mvn -B verify' }
+                    post {
+                        always {
+                            junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+                            recordCoverage(tools: [[parser: 'JACOCO', pattern: 'target/site/jacoco/jacoco.xml']],
+                                           id: 'jacoco', name: 'Cobertura JaCoCo', sourceCodeRetention: 'EVERY_BUILD')
+                            publishHTML(target: [reportName: 'JaCoCo API', reportDir: 'target/site/jacoco', reportFiles: 'index.html',
+                                                 keepAll: true, allowMissing: true, alwaysLinkToLastBuild: true])
+                        }
+                    }
+                }
+
+                stage('Calidad (SonarCloud)') {
+                    steps {
+                        withCredentials([string(credentialsId: 'sonar-token', variable: 'SONAR_TOKEN')]) {
+                            script {
+                                int rc = sh(returnStatus: true, script: '''
+                                    docker run --rm --volumes-from jenkins -w "$WORKSPACE" -e SONAR_TOKEN \
+                                      sonarsource/sonar-scanner-cli:11 sonar-scanner \
+                                      -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300 \
+                                      -Dsonar.scm.revision=$GIT_COMMIT
+                                ''')
+                                if (rc != 0) {
+                                    if (params.SONAR_BLOQUEANTE) { error('El Quality Gate de SonarCloud no se cumplio') }
+                                    unstable('Quality Gate de SonarCloud no cumplido (no bloqueante)')
+                                }
+                            }
+                        }
+                    }
+                }
+
+                stage('Seguridad') {
+                    parallel {
+                        stage('SAST (Semgrep)') {
+                            steps {
+                                enContenedor('semgrep/semgrep:1.95.0',
+                                    "semgrep scan --metrics=off --config p/java --config p/owasp-top-ten --config p/secrets --config p/dockerfile --config p/terraform " +
+                                    "--exclude 'target' --exclude 'mvnw' --exclude 'reportes' " +
+                                    "--json --output ${env.REPORTES}/semgrep.json --sarif-output=${env.REPORTES}/semgrep.sarif --text-output=${env.REPORTES}/semgrep.txt")
+                                script {
+                                    def r = readJSON file: "${env.REPORTES}/semgrep.json"
+                                    int errores = r.results.count { it.extra.severity == 'ERROR' }
+                                    echo "Semgrep: ${r.results.size()} hallazgos (${errores} de severidad ERROR)"
+                                    if (errores > 0) { unstable("Semgrep encontro ${errores} hallazgos de severidad ERROR") }
+                                }
+                            }
+                        }
+                        stage('Dependencias y configuracion (Trivy)') {
+                            steps {
+                                enContenedor('aquasec/trivy:0.58.1',
+                                    "fs --no-progress --scanners vuln,secret,misconfig --skip-dirs target --skip-dirs reportes " +
+                                    "--format table --output ${env.REPORTES}/trivy.txt .", '-v trivy-cache:/root/.cache')
+                                // Falla solo con vulnerabilidades CRITICAS que tengan correccion disponible
+                                enContenedor('aquasec/trivy:0.58.1',
+                                    "fs --no-progress --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --skip-dirs target --skip-dirs reportes .",
+                                    '-v trivy-cache:/root/.cache')
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Infraestructura como codigo (Terraform)') {
+            when { expression { params.IAC_ACCION != 'ninguna' } }
+            steps {
+                withCredentials([string(credentialsId: 'render-api-key', variable: 'RENDER_API_KEY'),
+                                 string(credentialsId: 'render-owner-id', variable: 'RENDER_OWNER_ID')]) {
+                    dir(env.TF_DIR) {
+                        sh '''#!/bin/bash -e
+                            set -o pipefail
+                            terraform fmt -check -diff
+                            terraform init -input=false -backend-config="path=$TF_STATE"
+                            terraform validate
+                            terraform plan -input=false -no-color -out=tfplan | tee "$WORKSPACE/$REPORTES/terraform-plan.txt"
+                        '''
+                        script {
+                            if (params.IAC_ACCION == 'apply') {
+                                sh '''#!/bin/bash -e
+                                    set -o pipefail
+                                    terraform apply -input=false -no-color tfplan | tee "$WORKSPACE/$REPORTES/terraform-apply.txt"
+                                '''
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Leer salidas de la infraestructura') {
+            steps {
+                dir(env.TF_DIR) {
+                    script {
+                        int rc = sh(returnStatus: true, script: 'terraform init -input=false -backend-config="path=$TF_STATE" >/dev/null && terraform output -json > "$WORKSPACE/$REPORTES/terraform-output.json"')
+                        def salida = rc == 0 ? readJSON(file: "${env.WORKSPACE}/${env.REPORTES}/terraform-output.json") : [:]
+                        if (salida.api_url) {
+                            env.API_URL = salida.api_url.value
+                            env.CLIENTE_URL = salida.cliente_url.value
+                            env.API_ID = salida.api_service_id.value
+                            env.CLIENTE_ID = salida.cliente_service_id.value
+                            echo "API: ${env.API_URL}  |  Cliente: ${env.CLIENTE_URL}"
+                        } else {
+                            echo 'Aun no hay infraestructura aplicada (ejecuta con IAC_ACCION=apply)'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Desplegar en Render') {
+            when { expression { params.DESPLEGAR && env.API_ID } }
+            steps {
+                withCredentials([string(credentialsId: 'render-api-key', variable: 'RENDER_API_KEY')]) {
+                    script {
+                        if (!params.SOLO_DESPLIEGUE) {
+                            desplegarRender('API', env.API_ID, env.GIT_COMMIT)
+                        }
+                        if (params.SOLO_DESPLIEGUE || params.DESPLEGAR_CLIENTE) {
+                            desplegarRender('Cliente', env.CLIENTE_ID, params.CLIENTE_COMMIT)
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Verificar despliegue y pruebas de API (Postman/Newman)') {
+            when { expression { env.API_URL } }
+            steps {
+                // El plan gratis duerme los servicios: se despiertan antes de probar
+                sh '''
+                    for url in "$API_URL/actuator/health" "$CLIENTE_URL/actuator/health" "$CLIENTE_URL/login"; do
+                        for i in $(seq 1 20); do
+                            codigo=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "$url" || true)
+                            if [ "$codigo" = "200" ]; then echo "OK $url"; break; fi
+                            echo "Esperando $url ($codigo)"; sleep 10
+                        done
+                    done
+                '''
+                enContenedor('postman/newman:6-alpine',
+                    "run postman/admin-proyectos.postman_collection.json -e postman/render.postman_environment.json " +
+                    "--env-var baseUrl=${env.API_URL} --env-var clienteUrl=${env.CLIENTE_URL} --timeout-request 60000 " +
+                    "--reporters cli,junit,json --reporter-junit-export ${env.REPORTES}/newman-junit.xml --reporter-json-export ${env.REPORTES}/newman.json",
+                    '--entrypoint newman')
+            }
+            post {
+                always { junit allowEmptyResults: true, testResults: "${env.REPORTES}/newman-junit.xml" }
+            }
+        }
+
+        stage('Rendimiento (k6)') {
+            when { expression { params.PRUEBA_CARGA && env.API_URL } }
+            steps {
+                enContenedor('grafana/k6:0.54.0',
+                    "run --summary-export ${env.REPORTES}/k6-resumen.json --out experimental-prometheus-rw rendimiento/k6-admin-proyectos.js",
+                    "--network devops -e BASE_URL=${env.API_URL} -e VUS=${params.K6_VUS} -e DURACION=${params.K6_DURACION} " +
+                    "-e K6_PROMETHEUS_RW_SERVER_URL=http://prometheus:9090/api/v1/write -e K6_PROMETHEUS_RW_TREND_STATS=p(95),p(99),avg,max " +
+                    "-e K6_WEB_DASHBOARD=true -e K6_WEB_DASHBOARD_EXPORT=${env.REPORTES}/k6-reporte.html")
+            }
+            post {
+                always {
+                    publishHTML(target: [reportName: 'Rendimiento k6', reportDir: env.REPORTES, reportFiles: 'k6-reporte.html',
+                                         keepAll: true, allowMissing: true, alwaysLinkToLastBuild: true])
+                }
+            }
+        }
+
+        stage('Registros de la aplicacion (Render)') {
+            when { expression { env.API_ID } }
+            steps {
+                withCredentials([string(credentialsId: 'render-api-key', variable: 'RENDER_API_KEY'),
+                                 string(credentialsId: 'render-owner-id', variable: 'RENDER_OWNER_ID')]) {
+                    sh '''
+                        curl -sf "https://api.render.com/v1/logs?ownerId=$RENDER_OWNER_ID&resource=$API_ID&resource=$CLIENTE_ID&limit=200&direction=backward" \
+                            -H "Authorization: Bearer $RENDER_API_KEY" > "$REPORTES/render-logs.json" \
+                          && jq -r '.logs[] | "\\(.timestamp) \\(.message)"' "$REPORTES/render-logs.json" > "$REPORTES/render-logs.txt" \
+                          || echo "No se pudieron leer los registros de Render" > "$REPORTES/render-logs.txt"
+                        tail -n 20 "$REPORTES/render-logs.txt"
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: "${env.REPORTES}/**", allowEmptyArchive: true, fingerprint: true
+        }
+        success {
+            echo "Circuito completo. API: ${env.API_URL ?: 'sin desplegar'} | Cliente: ${env.CLIENTE_URL ?: 'sin desplegar'}"
+        }
+    }
+}
