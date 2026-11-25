@@ -1,0 +1,14 @@
+target/
+infra/
+docs/
+postman/
+rendimiento/
+database/
+reportes/
+*.md
+Jenkinsfile*
+pom.original.xml
+trivy-*
+.github/
+.idea/
+.vscode/
