@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="740" viewBox="0 0 960 740" font-family="Segoe UI, Arial, sans-serif">
+  <title>Arquitectura DevOps · Ejercicio5 (administrador de proyectos)</title>
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="960" height="740" fill="#FFFFFF"/>
+  <text x="480" y="34" text-anchor="middle" font-size="20" font-weight="600" fill="#2C2C2A">Arquitectura DevOps · Ejercicio5 (administrador de proyectos)</text>
+  <text x="480" y="56" text-anchor="middle" font-size="13" fill="#5F5E5A">Flujo: commit → CI (pruebas, calidad, seguridad) → IaC → despliegue en la nube → pruebas en la nube → monitoreo y retroalimentación</text>
+
+  <!-- GitHub -->
+  <rect x="30" y="80" width="420" height="110" rx="12" fill="#F1EFE8" stroke="#888780"/>
+  <text x="240" y="102" text-anchor="middle" font-size="15" font-weight="600" fill="#2C2C2A">GitHub · control de versiones</text>
+  <rect x="45" y="114" width="190" height="64" rx="8" fill="#FFFFFF" stroke="#888780"/>
+  <text x="140" y="136" text-anchor="middle" font-size="13" font-weight="600" fill="#2C2C2A">Ejercicio5 (backend)</text>
+  <text x="140" y="154" text-anchor="middle" font-size="11" fill="#5F5E5A">API Spring Boot + infra/</text>
+  <text x="140" y="169" text-anchor="middle" font-size="11" fill="#5F5E5A">Terraform · Ansible · Postman · k6</text>
+  <rect x="250" y="114" width="190" height="64" rx="8" fill="#FFFFFF" stroke="#888780"/>
+  <text x="345" y="136" text-anchor="middle" font-size="13" font-weight="600" fill="#2C2C2A">Ejercicio5Cliente</text>
+  <text x="345" y="154" text-anchor="middle" font-size="11" fill="#5F5E5A">Frontend Thymeleaf / JS</text>
+  <text x="345" y="169" text-anchor="middle" font-size="11" fill="#5F5E5A">pruebas JUnit + Jest</text>
+
+  <!-- SonarCloud -->
+  <rect x="510" y="80" width="200" height="110" rx="12" fill="#F1EFE8" stroke="#888780"/>
+  <text x="610" y="112" text-anchor="middle" font-size="15" font-weight="600" fill="#2C2C2A">SonarCloud</text>
+  <text x="610" y="134" text-anchor="middle" font-size="12" fill="#5F5E5A">2 proyectos (back y front)</text>
+  <text x="610" y="152" text-anchor="middle" font-size="12" fill="#5F5E5A">Quality Gate bloqueante</text>
+  <text x="610" y="170" text-anchor="middle" font-size="12" fill="#5F5E5A">bugs · vulnerabilidades · hotspots</text>
+
+  <!-- Local DevOps -->
+  <rect x="30" y="230" width="420" height="480" rx="14" fill="#EEEDFE" stroke="#534AB7" stroke-dasharray="6 4"/>
+  <text x="240" y="676" text-anchor="middle" font-size="15" font-weight="600" fill="#26215C">PC local · Docker (red "devops")</text>
+  <text x="240" y="694" text-anchor="middle" font-size="12" fill="#3C3489">Configurado con Ansible (infra/ansible) + Jenkins Configuration as Code</text>
+
+  <rect x="50" y="288" width="380" height="150" rx="10" fill="#FFFFFF" stroke="#534AB7"/>
+  <text x="240" y="310" text-anchor="middle" font-size="14" font-weight="600" fill="#26215C">Jenkins (puerto 8085)</text>
+  <text x="65" y="334" font-size="12" font-weight="600" fill="#3C3489">Job ejercicio5cliente-ci</text>
+  <text x="65" y="351" font-size="11" fill="#3C3489">mvn verify (JUnit+JaCoCo) · Jest · SonarCloud · Semgrep · Trivy</text>
+  <text x="65" y="366" font-size="11" fill="#3C3489">si todo pasa → dispara el despliegue en el job del backend</text>
+  <text x="65" y="390" font-size="12" font-weight="600" fill="#3C3489">Job ejercicio5-devops</text>
+  <text x="65" y="407" font-size="11" fill="#3C3489">CI API · Terraform plan/apply · despliegue por API de Render</text>
+  <text x="65" y="422" font-size="11" fill="#3C3489">Newman (Postman) · k6 · registros de Render</text>
+
+  <rect x="50" y="458" width="180" height="84" rx="10" fill="#FFFFFF" stroke="#534AB7"/>
+  <text x="140" y="482" text-anchor="middle" font-size="14" font-weight="600" fill="#26215C">Prometheus</text>
+  <text x="140" y="502" text-anchor="middle" font-size="11" fill="#3C3489">métricas cada 30 s</text>
+  <text x="140" y="518" text-anchor="middle" font-size="11" fill="#3C3489">6 reglas de alerta</text>
+  <rect x="250" y="458" width="180" height="84" rx="10" fill="#FFFFFF" stroke="#534AB7"/>
+  <text x="340" y="482" text-anchor="middle" font-size="14" font-weight="600" fill="#26215C">Blackbox exporter</text>
+  <text x="340" y="502" text-anchor="middle" font-size="11" fill="#3C3489">disponibilidad HTTPS</text>
+  <text x="340" y="518" text-anchor="middle" font-size="11" fill="#3C3489">(como un usuario)</text>
+  <rect x="50" y="562" width="180" height="84" rx="10" fill="#FFFFFF" stroke="#534AB7"/>
+  <text x="140" y="586" text-anchor="middle" font-size="14" font-weight="600" fill="#26215C">Grafana (3000)</text>
+  <text x="140" y="606" text-anchor="middle" font-size="11" fill="#3C3489">tablero de 13 paneles</text>
+  <text x="140" y="622" text-anchor="middle" font-size="11" fill="#3C3489">CPU, memoria, errores, p95</text>
+  <rect x="250" y="562" width="180" height="84" rx="10" fill="#FFFFFF" stroke="#534AB7"/>
+  <text x="340" y="586" text-anchor="middle" font-size="14" font-weight="600" fill="#26215C">Alertmanager (9093)</text>
+  <text x="340" y="606" text-anchor="middle" font-size="11" fill="#3C3489">agrupa y muestra</text>
+  <text x="340" y="622" text-anchor="middle" font-size="11" fill="#3C3489">alertas activas</text>
+
+  <!-- Cloud -->
+  <rect x="510" y="230" width="420" height="480" rx="14" fill="#E1F5EE" stroke="#0F6E56" stroke-dasharray="6 4"/>
+  <text x="720" y="676" text-anchor="middle" font-size="15" font-weight="600" fill="#04342C">Render · nube (plan gratuito)</text>
+  <text x="720" y="694" text-anchor="middle" font-size="12" fill="#085041">Aprovisionado con Terraform (infra/terraform, proveedor render-oss/render)</text>
+  <rect x="560" y="298" width="320" height="80" rx="10" fill="#FFFFFF" stroke="#0F6E56"/>
+  <text x="720" y="324" text-anchor="middle" font-size="14" font-weight="600" fill="#04342C">Cliente web (servicio Docker)</text>
+  <text x="720" y="344" text-anchor="middle" font-size="11" fill="#085041">imagen construida desde Ejercicio5Cliente</text>
+  <text x="720" y="360" text-anchor="middle" font-size="11" fill="#085041">HTTPS · /actuator/health · /actuator/prometheus</text>
+  <rect x="560" y="420" width="320" height="80" rx="10" fill="#FFFFFF" stroke="#0F6E56"/>
+  <text x="720" y="446" text-anchor="middle" font-size="14" font-weight="600" fill="#04342C">API REST (servicio Docker)</text>
+  <text x="720" y="466" text-anchor="middle" font-size="11" fill="#085041">imagen construida desde Ejercicio5</text>
+  <text x="720" y="482" text-anchor="middle" font-size="11" fill="#085041">usuario sin privilegios · 512 MB · health check</text>
+  <rect x="560" y="542" width="320" height="80" rx="10" fill="#FFFFFF" stroke="#0F6E56"/>
+  <text x="720" y="568" text-anchor="middle" font-size="14" font-weight="600" fill="#04342C">PostgreSQL 17 administrado</text>
+  <text x="720" y="588" text-anchor="middle" font-size="11" fill="#085041">conexión JDBC con TLS (sslmode=require)</text>
+  <text x="720" y="604" text-anchor="middle" font-size="11" fill="#085041">credenciales inyectadas por Terraform</text>
+
+  <!-- Flechas -->
+  <line x1="140" y1="180" x2="140" y2="286" stroke="#5F5E5A" stroke-width="1.4" marker-end="url(#f)"/>
+  <line x1="345" y1="180" x2="345" y2="286" stroke="#5F5E5A" stroke-width="1.4" marker-end="url(#f)"/>
+  <text x="152" y="215" font-size="11" fill="#5F5E5A">poll SCM</text>
+  <text x="357" y="215" font-size="11" fill="#5F5E5A">poll SCM</text>
+  <path d="M430 300 L480 300 L480 135 L508 135" fill="none" stroke="#5F5E5A" stroke-width="1.4" marker-end="url(#f)"/>
+  <text x="486" y="210" font-size="11" fill="#5F5E5A">análisis</text>
+  <line x1="430" y1="338" x2="558" y2="338" stroke="#0F6E56" stroke-width="1.4" marker-end="url(#f)"/>
+  <text x="480" y="330" text-anchor="middle" font-size="11" fill="#0F6E56">despliega</text>
+  <path d="M430 410 L520 410 L520 460 L558 460" fill="none" stroke="#0F6E56" stroke-width="1.4" marker-end="url(#f)"/>
+  <text x="482" y="402" text-anchor="middle" font-size="11" fill="#0F6E56">Terraform</text>
+  <line x1="720" y1="378" x2="720" y2="418" stroke="#0F6E56" stroke-width="1.4" marker-end="url(#f)"/>
+  <text x="730" y="402" font-size="11" fill="#0F6E56">HTTPS</text>
+  <line x1="720" y1="500" x2="720" y2="540" stroke="#0F6E56" stroke-width="1.4" marker-end="url(#f)"/>
+  <text x="730" y="524" font-size="11" fill="#0F6E56">JDBC TLS</text>
+  <path d="M200 542 L200 552 L540 552 L540 470 L558 470" fill="none" stroke="#534AB7" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#f)"/>
+  <text x="480" y="568" text-anchor="middle" font-size="11" fill="#534AB7">métricas</text>
+  <line x1="140" y1="560" x2="140" y2="544" stroke="#534AB7" stroke-width="1.4" marker-end="url(#f)"/>
+  <line x1="230" y1="604" x2="248" y2="604" stroke="#534AB7" stroke-width="1.4" marker-start="url(#f)"/>
+  <text x="480" y="730" text-anchor="middle" font-size="11" fill="#5F5E5A">Morado: herramientas DevOps locales · Verde: aplicación en la nube · Gris: servicios externos · Línea punteada: monitoreo</text>
+</svg>
