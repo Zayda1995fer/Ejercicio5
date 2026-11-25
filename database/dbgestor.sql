@@ -152,7 +152,7 @@ CREATE TABLE `usuario` (
 
 LOCK TABLES `usuario` WRITE;
 /*!40000 ALTER TABLE `usuario` DISABLE KEYS */;
-INSERT INTO `usuario` VALUES (131,'Ana Paola Ramírez Vázquez','ana22533@cbtis75.edu.mx','0722','Estudiante','#70FAB7'),(172,'Liliana Gómez Martínez','liliana22512@cbtis75.edu.mx','ada','Estudiante','#54EA01'),(196,'Perla Joceline Martínez Meza','perla22522@cbtis75.edu.mx','12345','Estudiante','#805611');
+INSERT INTO `usuario` VALUES (131,'Usuario Demo 1','usuario1@ejemplo.test','Demo-1-cambiar','Estudiante','#70FAB7'),(172,'Usuario Demo 2','usuario2@ejemplo.test','Demo-2-cambiar','Estudiante','#54EA01'),(196,'Usuario Demo 3','usuario3@ejemplo.test','Demo-3-cambiar','Estudiante','#805611');
 /*!40000 ALTER TABLE `usuario` ENABLE KEYS */;
 UNLOCK TABLES;
 

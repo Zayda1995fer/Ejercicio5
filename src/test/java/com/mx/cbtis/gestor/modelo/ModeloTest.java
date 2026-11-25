@@ -12,10 +12,10 @@ class ModeloTest {
 
 	@Test
 	void usuarioConstructorCompletoAsignaTodosLosCampos() {
-		Usuario u = new Usuario(1, "Ana", "ana@cbtis75.edu.mx", "0722", "Estudiante", "#70FAB7");
+		Usuario u = new Usuario(1, "Ana", "persona7@ejemplo.test", "0722", "Estudiante", "#70FAB7");
 		assertEquals(1, u.getId_usuario());
 		assertEquals("Ana", u.getNombre());
-		assertEquals("ana@cbtis75.edu.mx", u.getCorreo_electronico());
+		assertEquals("persona7@ejemplo.test", u.getCorreo_electronico());
 		assertEquals("0722", u.getContrasena());
 		assertEquals("Estudiante", u.getRol());
 		assertEquals("#70FAB7", u.getImagen_usuario());
@@ -27,13 +27,13 @@ class ModeloTest {
 		assertNull(u.getId_usuario());
 		u.setId_usuario(2);
 		u.setNombre("Liliana");
-		u.setCorreo_electronico("liliana@cbtis75.edu.mx");
+		u.setCorreo_electronico("persona8@ejemplo.test");
 		u.setContrasena("ada");
 		u.setRol("Admin");
 		u.setImagen_usuario("#54EA01");
 		assertEquals(2, u.getId_usuario());
 		assertEquals("Liliana", u.getNombre());
-		assertEquals("liliana@cbtis75.edu.mx", u.getCorreo_electronico());
+		assertEquals("persona8@ejemplo.test", u.getCorreo_electronico());
 		assertEquals("ada", u.getContrasena());
 		assertEquals("Admin", u.getRol());
 		assertEquals("#54EA01", u.getImagen_usuario());

@@ -32,9 +32,9 @@ class RepositoryConsultasTest {
 
 	@Test
 	void findByCorreoPassDevuelveUsuarioConCredencialesCorrectas() {
-		usuarios.save(new Usuario(null, "Ana", "ana@cbtis75.edu.mx", "0722", "Estudiante", "#70FAB7"));
+		usuarios.save(new Usuario(null, "Ana", "persona7@ejemplo.test", "0722", "Estudiante", "#70FAB7"));
 
-		Optional<Usuario> encontrado = usuarios.findByCorreoPass("ana@cbtis75.edu.mx", "0722");
+		Optional<Usuario> encontrado = usuarios.findByCorreoPass("persona7@ejemplo.test", "0722");
 
 		assertTrue(encontrado.isPresent());
 		assertEquals("Ana", encontrado.get().getNombre());
@@ -42,10 +42,10 @@ class RepositoryConsultasTest {
 
 	@Test
 	void findByCorreoPassVacioConContrasenaIncorrecta() {
-		usuarios.save(new Usuario(null, "Ana", "ana@cbtis75.edu.mx", "0722", "Estudiante", "#70FAB7"));
+		usuarios.save(new Usuario(null, "Ana", "persona7@ejemplo.test", "0722", "Estudiante", "#70FAB7"));
 
-		assertFalse(usuarios.findByCorreoPass("ana@cbtis75.edu.mx", "mala").isPresent());
-		assertFalse(usuarios.findByCorreoPass("otro@cbtis75.edu.mx", "0722").isPresent());
+		assertFalse(usuarios.findByCorreoPass("persona7@ejemplo.test", "mala").isPresent());
+		assertFalse(usuarios.findByCorreoPass("persona9@ejemplo.test", "0722").isPresent());
 	}
 
 	@Test
