@@ -1,0 +1,934 @@
+{
+  "info": {
+    "name": "admin-proyectos API",
+    "description": "Pruebas funcionales y de integracion de la API desplegada en Render (Ejercicio5MyAPIGestor). Jenkins las ejecuta con Newman; tambien se pueden importar en Postman.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Salud y disponibilidad",
+      "item": [
+        {
+          "name": "Health de la API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Estado UP\", () => pm.expect(pm.response.json().status).to.eql(\"UP\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "health"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Metricas Prometheus expuestas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Incluye metricas HTTP\", () => pm.expect(pm.response.text()).to.include(\"http_server_requests_seconds\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/actuator/prometheus",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "actuator",
+                "prometheus"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Frontend responde (login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Devuelve HTML\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{clienteUrl}}/login",
+              "host": [
+                "{{clienteUrl}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Usuarios",
+      "item": [
+        {
+          "name": "Registrar usuario",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const s = Date.now().toString(36);",
+                  "pm.collectionVariables.set(\"sufijo\", s);",
+                  "pm.collectionVariables.set(\"correo\", \"qa.\" + s + \"@ejemplo.test\");",
+                  "pm.collectionVariables.set(\"contrasena\", \"Prueba-\" + s);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Se guardo (1)\", () => pm.expect(pm.response.json()).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/addUsuario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addUsuario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"QA {{sufijo}}\",\n  \"correo_electronico\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\",\n  \"rol\": \"usuario\",\n  \"imagen_usuario\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Registro sin correo es rechazado (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400 Bad Request\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/addUsuario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addUsuario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Sin correo\",\n  \"correo_electronico\": \"\",\n  \"contrasena\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login correcto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "const u = pm.response.json();",
+                  "pm.test(\"Devuelve el usuario registrado\", () => pm.expect(u.correo_electronico).to.eql(pm.collectionVariables.get(\"correo\")));",
+                  "pm.collectionVariables.set(\"idUsuario\", u.id_usuario);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/getUsuarioLogin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "getUsuarioLogin"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo_electronico\": \"{{correo}}\",\n  \"contrasena\": \"{{contrasena}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login con contrasena incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"No autentica (nombre 000)\", () => pm.expect(pm.response.json().nombre).to.eql(\"000\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/getUsuarioLogin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "getUsuarioLogin"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo_electronico\": \"{{correo}}\",\n  \"contrasena\": \"incorrecta\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Buscar usuario por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Mismo id\", () => pm.expect(pm.response.json().id_usuario).to.eql(Number(pm.collectionVariables.get(\"idUsuario\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/buscarUsuario?id={{idUsuario}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buscarUsuario"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{idUsuario}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Proyectos, tareas y comentarios",
+      "item": [
+        {
+          "name": "Crear proyecto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Se guardo (1)\", () => pm.expect(pm.response.json()).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/addProyecto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addProyecto"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Proyecto QA {{sufijo}}\",\n  \"descripcion\": \"Creado por la coleccion de Postman en el pipeline\",\n  \"fecha_inicio\": \"2026-11-24\",\n  \"fecha_finalizacion\": \"2026-12-04\",\n  \"estado_proyecto\": \"Activo\",\n  \"fondo\": \"azulReal.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar proyectos y ubicar el creado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "const lista = pm.response.json();",
+                  "pm.test(\"Es una lista\", () => pm.expect(lista).to.be.an(\"array\"));",
+                  "const p = lista.find(x => x.nombre === \"Proyecto QA \" + pm.collectionVariables.get(\"sufijo\"));",
+                  "pm.test(\"Contiene el proyecto creado\", () => pm.expect(p).to.not.be.undefined);",
+                  "if (p) pm.collectionVariables.set(\"idProyecto\", p.id_proyecto);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/buscarProyectos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buscarProyectos"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Actualizar proyecto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Se actualizo (1)\", () => pm.expect(pm.response.json()).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/updateProyecto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "updateProyecto"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_proyecto\": {{idProyecto}},\n  \"nombre\": \"Proyecto QA {{sufijo}}\",\n  \"descripcion\": \"Actualizado por Postman\",\n  \"fecha_inicio\": \"2026-11-24\",\n  \"fecha_finalizacion\": \"2026-12-07\",\n  \"estado_proyecto\": \"En revision\",\n  \"fondo\": \"azulReal.png\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Consultar proyecto actualizado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Estado actualizado\", () => pm.expect(pm.response.json().estado_proyecto).to.eql(\"En revision\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/buscarProyecto?id_proyecto={{idProyecto}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buscarProyecto"
+              ],
+              "query": [
+                {
+                  "key": "id_proyecto",
+                  "value": "{{idProyecto}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear tarea del proyecto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Se guardo (1)\", () => pm.expect(pm.response.json()).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/addTareas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addTareas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Tarea QA {{sufijo}}\",\n  \"descripcion\": \"Verificar despliegue\",\n  \"fecha_vencimiento\": \"2026-12-04\",\n  \"lista\": \"Por hacer\",\n  \"estado\": \"Pendiente\",\n  \"id_proyecto\": {{idProyecto}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tareas por proyecto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "const lista = pm.response.json();",
+                  "pm.test(\"Una tarea en el proyecto\", () => pm.expect(lista.length).to.eql(1));",
+                  "if (lista.length) pm.collectionVariables.set(\"idTarea\", lista[0].id_tarea);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/getTarea",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "getTarea"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_proyecto\": {{idProyecto}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Comentar la tarea",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Se guardo (1)\", () => pm.expect(pm.response.json()).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/addComentario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addComentario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_tarea\": {{idTarea}},\n  \"id_usuario\": \"{{idUsuario}}\",\n  \"texto_comentario\": \"Comentario automatico de Newman\",\n  \"fecha_hora\": \"2026-11-24 10:00\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Comentarios por tarea",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "const lista = pm.response.json();",
+                  "pm.test(\"Un comentario en la tarea\", () => pm.expect(lista.length).to.eql(1));",
+                  "if (lista.length) pm.collectionVariables.set(\"idComentario\", lista[0].id_comentario);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/getComentario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "getComentario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_tarea\": {{idTarea}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Limpieza de datos de prueba",
+      "item": [
+        {
+          "name": "Borrar comentario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deleteComentario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deleteComentario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_comentario\": {{idComentario}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Borrar tarea",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deleteTareas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deleteTareas"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_tarea\": {{idTarea}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Borrar proyecto",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deleteProyecto",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deleteProyecto"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_proyecto\": {{idProyecto}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Borrar usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/deleteUsuario",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "deleteUsuario"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"id_usuario\": {{idUsuario}} }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "El usuario ya no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Responde en menos de 5 s\", () => pm.expect(pm.response.responseTime).to.be.below(5000));",
+                  "pm.test(\"Respuesta vacia (sin correo)\", () => pm.expect(pm.response.json().correo_electronico).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/buscarUsuario?id={{idUsuario}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buscarUsuario"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{idUsuario}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "sufijo",
+      "value": ""
+    },
+    {
+      "key": "correo",
+      "value": ""
+    },
+    {
+      "key": "contrasena",
+      "value": ""
+    },
+    {
+      "key": "idUsuario",
+      "value": ""
+    },
+    {
+      "key": "idProyecto",
+      "value": ""
+    },
+    {
+      "key": "idTarea",
+      "value": ""
+    },
+    {
+      "key": "idComentario",
+      "value": ""
+    }
+  ]
+}
