@@ -1,0 +1,181 @@
+# PROYECTO INTEGRADOR · IaC de configuracion (Ansible) · repo Ejercicio5 (backend)
+# Configura el entorno DevOps: Jenkins (con JCasC), Prometheus, Alertmanager,
+# Blackbox exporter y Grafana, todos en Docker y en la red "devops".
+# Se ejecuta con infra/ansible/ejecutar.ps1 (Ansible corre dentro de un contenedor).
+- name: Entorno DevOps de Ejercicio5
+  hosts: devops
+  gather_facts: false
+  vars_files:
+    - group_vars_all.yml
+    - secrets.yml
+  vars:
+    host_repo_dir: '{{ lookup("env", "HOST_REPO_DIR") | replace("\\", "/") }}'
+    generado: /repo/infra/generated
+    host_generado: "{{ host_repo_dir }}/infra/generated"
+    host_monitoreo: "{{ host_repo_dir }}/infra/monitoring"
+
+  pre_tasks:
+    - name: Verificar que existan los valores secretos (secrets.yml)
+      ansible.builtin.assert:
+        that:
+          - host_repo_dir | length > 0
+          - jenkins_admin_password | length >= 8
+          - "'CAMBIA' not in jenkins_admin_password"
+          - grafana_admin_password | length >= 8
+          - "'CAMBIA' not in grafana_admin_password"
+        fail_msg: "Llena infra/ansible/secrets.yml (contrasenas de 8+ caracteres) y ejecuta con ejecutar.ps1"
+        quiet: true
+
+  tasks:
+    - name: Red de Docker compartida
+      community.docker.docker_network:
+        name: "{{ red_docker }}"
+
+    - name: Carpeta de configuracion generada (ignorada por git)
+      ansible.builtin.file:
+        path: "{{ generado }}"
+        state: directory
+        mode: "0755"
+
+    - name: Configuracion de Jenkins como codigo (JCasC)
+      ansible.builtin.template:
+        src: templates/jenkins.yaml.j2
+        dest: "{{ generado }}/jenkins.yaml"
+        mode: "0644"
+
+    - name: Configuracion de Prometheus con las URL de Render
+      ansible.builtin.template:
+        src: templates/prometheus.yml.j2
+        dest: "{{ generado }}/prometheus.yml"
+        mode: "0644"
+
+    - name: Imagen de Jenkins con Maven, Terraform y Docker CLI
+      community.docker.docker_image:
+        name: ejercicio5/jenkins
+        tag: local
+        source: build
+        force_source: true
+        build:
+          path: /repo/infra/jenkins
+          pull: true
+
+    - name: Volumenes persistentes
+      community.docker.docker_volume:
+        name: "{{ item }}"
+      loop: [jenkins_home, prometheus_data, grafana_data]
+
+    - name: Jenkins (CI/CD)
+      community.docker.docker_container:
+        name: jenkins
+        image: ejercicio5/jenkins:local
+        restart_policy: unless-stopped
+        recreate: true
+        groups: ["0"]
+        ports: ["{{ puertos.jenkins }}:8080"]
+        networks: [{ name: "{{ red_docker }}" }]
+        volumes:
+          - jenkins_home:/var/jenkins_home
+          - /var/run/docker.sock:/var/run/docker.sock
+        mounts:
+          - { type: bind, source: "{{ host_generado }}/jenkins.yaml", target: /var/jenkins_home/casc/jenkins.yaml, read_only: true }
+        env:
+          JENKINS_ADMIN_PASSWORD: "{{ jenkins_admin_password }}"
+          SONAR_TOKEN: "{{ sonar_token | default('') }}"
+          RENDER_API_KEY: "{{ render_api_key | default('') }}"
+          RENDER_OWNER_ID: "{{ render_owner_id | default('') }}"
+      no_log: "{{ ocultar_secretos | default(true) | bool }}"
+
+    - name: Blackbox exporter (disponibilidad)
+      community.docker.docker_container:
+        name: blackbox
+        image: prom/blackbox-exporter:v0.25.0
+        restart_policy: unless-stopped
+        recreate: true
+        networks: [{ name: "{{ red_docker }}" }]
+        command: ["--config.file=/etc/blackbox/blackbox.yml"]
+        mounts:
+          - { type: bind, source: "{{ host_monitoreo }}/blackbox.yml", target: /etc/blackbox/blackbox.yml, read_only: true }
+
+    - name: Alertmanager (alertas)
+      community.docker.docker_container:
+        name: alertmanager
+        image: prom/alertmanager:v0.27.0
+        restart_policy: unless-stopped
+        recreate: true
+        ports: ["{{ puertos.alertmanager }}:9093"]
+        networks: [{ name: "{{ red_docker }}" }]
+        mounts:
+          - { type: bind, source: "{{ host_monitoreo }}/alertmanager.yml", target: /etc/alertmanager/alertmanager.yml, read_only: true }
+
+    - name: Prometheus (metricas y reglas de alerta)
+      community.docker.docker_container:
+        name: prometheus
+        image: prom/prometheus:v2.55.1
+        restart_policy: unless-stopped
+        recreate: true
+        ports: ["{{ puertos.prometheus }}:9090"]
+        networks: [{ name: "{{ red_docker }}" }]
+        command:
+          - --config.file=/etc/prometheus/prometheus.yml
+          - --storage.tsdb.path=/prometheus
+          - --storage.tsdb.retention.time=30d
+          - --web.enable-remote-write-receiver
+          - --web.enable-lifecycle
+        volumes:
+          - prometheus_data:/prometheus
+        mounts:
+          - { type: bind, source: "{{ host_generado }}/prometheus.yml", target: /etc/prometheus/prometheus.yml, read_only: true }
+          - { type: bind, source: "{{ host_monitoreo }}/alertas.yml", target: /etc/prometheus/alertas.yml, read_only: true }
+
+    - name: Grafana (tablero)
+      community.docker.docker_container:
+        name: grafana
+        image: grafana/grafana:11.3.0
+        restart_policy: unless-stopped
+        recreate: true
+        ports: ["{{ puertos.grafana }}:3000"]
+        networks: [{ name: "{{ red_docker }}" }]
+        env:
+          GF_SECURITY_ADMIN_USER: admin
+          GF_SECURITY_ADMIN_PASSWORD: "{{ grafana_admin_password }}"
+          GF_USERS_ALLOW_SIGN_UP: "false"
+          GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/admin-proyectos.json
+        volumes:
+          - grafana_data:/var/lib/grafana
+        mounts:
+          - { type: bind, source: "{{ host_monitoreo }}/grafana/provisioning", target: /etc/grafana/provisioning, read_only: true }
+          - { type: bind, source: "{{ host_monitoreo }}/grafana/dashboards", target: /var/lib/grafana/dashboards, read_only: true }
+      no_log: "{{ ocultar_secretos | default(true) | bool }}"
+
+    - name: Esperar a que Grafana responda
+      ansible.builtin.uri:
+        url: "http://host.docker.internal:{{ puertos.grafana }}/api/health"
+        status_code: 200
+      register: grafana_listo
+      until: grafana_listo.status == 200
+      retries: 30
+      delay: 4
+
+    - name: Fijar la contrasena de admin de Grafana (la variable de entorno solo aplica la primera vez)
+      community.docker.docker_container_exec:
+        container: grafana
+        argv: [grafana, cli, admin, reset-admin-password, "{{ grafana_admin_password }}"]
+      changed_when: false
+      no_log: "{{ ocultar_secretos | default(true) | bool }}"
+
+    - name: Esperar a que Jenkins termine de arrancar
+      ansible.builtin.uri:
+        url: "http://host.docker.internal:{{ puertos.jenkins }}/login"
+        status_code: 200
+      register: jenkins_listo
+      until: jenkins_listo.status == 200
+      retries: 40
+      delay: 6
+
+    - name: Resumen
+      ansible.builtin.debug:
+        msg:
+          - "Jenkins:      http://localhost:{{ puertos.jenkins }}  (usuario admin)"
+          - "Prometheus:   http://localhost:{{ puertos.prometheus }}"
+          - "Alertmanager: http://localhost:{{ puertos.alertmanager }}"
+          - "Grafana:      http://localhost:{{ puertos.grafana }}  (usuario admin)"

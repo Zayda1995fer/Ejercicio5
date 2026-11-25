@@ -1,0 +1,10 @@
+# Alertmanager: agrupa las alertas y las muestra en http://localhost:9093
+# (para notificar por correo o Slack se agrega un receiver; no se versionan credenciales)
+route:
+  receiver: tablero
+  group_by: [alertname, servicio]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+receivers:
+  - name: tablero

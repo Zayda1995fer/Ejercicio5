@@ -1,0 +1,50 @@
+# Reglas de alerta de Prometheus (versionadas). Se ven en Prometheus > Alerts y en Alertmanager.
+groups:
+  - name: admin-proyectos
+    rules:
+      - alert: ServicioCaido
+        expr: probe_success{job="disponibilidad"} == 0
+        for: 2m
+        labels: { severidad: critica }
+        annotations:
+          resumen: "{{ $labels.instance }} no responde"
+          descripcion: "El sondeo HTTP falla desde hace 2 minutos."
+
+      - alert: TasaErrores5xxAlta
+        expr: |
+          sum by (servicio) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+            / sum by (servicio) (rate(http_server_requests_seconds_count[5m])) > 0.05
+        for: 5m
+        labels: { severidad: alta }
+        annotations:
+          resumen: "Mas del 5% de errores 5xx en {{ $labels.servicio }}"
+
+      - alert: LatenciaP95Alta
+        expr: |
+          histogram_quantile(0.95, sum by (le, servicio) (rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[5m]))) > 1
+        for: 5m
+        labels: { severidad: media }
+        annotations:
+          resumen: "p95 de latencia mayor a 1 s en {{ $labels.servicio }}"
+
+      - alert: MemoriaHeapAlta
+        expr: |
+          sum by (servicio) (jvm_memory_used_bytes{area="heap"})
+            / sum by (servicio) (jvm_memory_max_bytes{area="heap"} > 0) > 0.85
+        for: 5m
+        labels: { severidad: media }
+        annotations:
+          resumen: "Heap de la JVM arriba del 85% en {{ $labels.servicio }}"
+
+      - alert: CPUAlta
+        expr: process_cpu_usage > 0.9
+        for: 5m
+        labels: { severidad: media }
+        annotations:
+          resumen: "CPU del proceso arriba del 90% en {{ $labels.servicio }}"
+
+      - alert: PipelineFallido
+        expr: increase(default_jenkins_builds_failed_build_count_total[1h]) > 0
+        labels: { severidad: baja }
+        annotations:
+          resumen: "Hubo builds fallidos de Jenkins en la ultima hora"

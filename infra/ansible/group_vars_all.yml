@@ -1,0 +1,22 @@
+# Variables NO secretas del entorno DevOps local
+# Repositorios del sistema (la infraestructura vive en el backend)
+backend_repo_url: "https://github.com/Zayda1995fer/Ejercicio5"
+frontend_repo_url: "https://github.com/Zayda1995fer/Ejercicio5Cliente"
+repo_branch: "main"
+
+# Nombres de los jobs que crea Jenkins (el CI del frontend dispara el despliegue del backend)
+job_backend: "ejercicio5-devops"
+job_frontend: "ejercicio5cliente-ci"
+
+# URLs publicas que entrega Terraform (terraform output api_url / cliente_url).
+# Vacias = Prometheus todavia no monitorea la nube. Llenalas despues del primer apply.
+# OJO: en Render los subdominios son globales; usa SIEMPRE las URL que devuelve Terraform.
+api_url: ""
+cliente_url: ""
+
+red_docker: devops
+puertos:
+  jenkins: 8085   # 8080 lo usa el Jenkins de Windows de la Practica 3
+  prometheus: 9090
+  alertmanager: 9093
+  grafana: 3000

@@ -1,0 +1,93 @@
+# Generado por Ansible (infra/ansible/templates/jenkins.yaml.j2) - Jenkins Configuration as Code
+jenkins:
+  systemMessage: "Proyecto integrador DevOps - admin-proyectos (configurado con Ansible + JCasC)"
+  numExecutors: 2
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          name: "Administrador"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "http://localhost:{{ puertos.jenkins }}/"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: "sonar-token"
+              description: "Token de SonarCloud"
+              secret: "${SONAR_TOKEN}"
+          - string:
+              scope: GLOBAL
+              id: "render-api-key"
+              description: "API key de Render"
+              secret: "${RENDER_API_KEY}"
+          - string:
+              scope: GLOBAL
+              id: "render-owner-id"
+              description: "Owner ID de Render"
+              secret: "${RENDER_OWNER_ID}"
+
+jobs:
+  - script: |
+      pipelineJob('{{ job_backend }}') {
+        description('Backend (repo Ejercicio5): CI de la API y CD de todo el sistema. Compilacion, pruebas, JaCoCo, SonarCloud, Semgrep, Trivy, Terraform en Render, despliegue de API y Cliente, Postman/Newman, k6 y registros.')
+        parameters {
+          stringParam('CLIENTE_COMMIT', '', 'Commit del frontend a desplegar (lo llena el job del frontend; vacio = ultimo commit de main)')
+          booleanParam('SOLO_DESPLIEGUE', false, 'Saltar el CI del backend (lo usa el job del frontend)')
+        }
+        properties {
+          disableConcurrentBuilds()
+        }
+        triggers {
+          pollSCM {
+            scmpoll_spec('H/5 * * * *')
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('{{ backend_repo_url }}.git') }
+                branch('*/{{ repo_branch }}')
+              }
+            }
+            scriptPath('Jenkinsfile.devops')
+            lightweight(true)
+          }
+        }
+      }
+  - script: |
+      pipelineJob('{{ job_frontend }}') {
+        description('Frontend (repo Ejercicio5Cliente): compilacion, pruebas JUnit y Jest, JaCoCo, SonarCloud, Semgrep y Trivy. Si todo pasa, dispara el despliegue en {{ job_backend }}.')
+        properties {
+          disableConcurrentBuilds()
+        }
+        triggers {
+          pollSCM {
+            scmpoll_spec('H/5 * * * *')
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('{{ frontend_repo_url }}.git') }
+                branch('*/{{ repo_branch }}')
+              }
+            }
+            scriptPath('Jenkinsfile.devops')
+            lightweight(true)
+          }
+        }
+      }
