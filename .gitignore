@@ -17,3 +17,22 @@ target/
 .project
 .classpath
 .DS_Store
+
+# Registros de errores de la JVM (no se versionan)
+hs_err_pid*.log
+replay_pid*.log
+
+# Proyecto integrador: secretos y archivos generados (NUNCA se versionan)
+*.env
+.env
+reportes/
+infra/ansible/secrets.yml
+infra/generated/
+infra/terraform/.terraform/
+infra/terraform/*.tfstate
+infra/terraform/*.tfstate.*
+infra/terraform/terraform.tfvars
+infra/terraform/tfplan
+
+# Descargado por mvnw al compilar
+.mvn/wrapper/maven-wrapper.jar
