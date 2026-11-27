@@ -40,6 +40,7 @@ La rúbrica evalúa el *funcionamiento real, no solo la instalación*. Por eso c
 ## Bloque 2 · Infraestructura como código (12 %) · 3 min
 
 1. Abrir `infra/terraform/main.tf`. Explicar:
+   - El recurso `render_project`: un proyecto propio del ejercicio con su entorno `produccion`.
    - El recurso `render_postgres` (PostgreSQL 17 con TLS).
    - Los dos `render_web_service`, uno por repositorio.
    - La conversión de la cadena de conexión a JDBC.

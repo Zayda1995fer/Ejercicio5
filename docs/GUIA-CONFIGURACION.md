@@ -32,8 +32,10 @@ Tu Jenkins de Windows (puerto 8080, Práctica 3) **no se modifica**. El del proy
 
 ## 2. Render (una vez)
 
-> **No crees servicios ni bases a mano.** Los crea Terraform. Render permite solo **una**
-> PostgreSQL gratis por cuenta.
+> **No crees proyectos, servicios ni bases a mano.** Terraform crea el proyecto
+> **"Ejercicio5 - Administrador de proyectos"** (entorno `produccion`) con la base y los dos
+> servicios adentro, separado de tus otros proyectos (por ejemplo "My project").
+> Render permite solo **una** PostgreSQL gratis por cuenta.
 
 1. *Account Settings → Git Providers*: autoriza a Render para **Ejercicio5** y **Ejercicio5Cliente**.
 2. *Account Settings → API Keys → Create API Key*. Copia la key.
@@ -84,7 +86,7 @@ En Jenkins abre el job **ejercicio5-devops → Build with Parameters** con:
 - `DESPLEGAR = true`
 - `DESPLEGAR_CLIENTE = true`
 
-Terraform crea en Render la PostgreSQL y los servicios de la API y del Cliente.
+Terraform crea en Render el proyecto del ejercicio con la PostgreSQL y los servicios de la API y del Cliente.
 
 Al terminar, el log muestra las URL públicas (`terraform output`). Cópialas en:
 - `infra/ansible/group_vars_all.yml` (`api_url`, `cliente_url`)

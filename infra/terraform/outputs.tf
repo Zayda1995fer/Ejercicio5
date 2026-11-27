@@ -22,3 +22,8 @@ output "postgres_id" {
   description = "ID de la base PostgreSQL"
   value       = render_postgres.db.id
 }
+
+output "proyecto_id" {
+  description = "ID del proyecto de Render que agrupa los recursos"
+  value       = render_project.ejercicio5.id
+}

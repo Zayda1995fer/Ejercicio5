@@ -1,13 +1,32 @@
 # ─────────────────────────────────────────────────────────────────────────────
+# Proyecto de Render del ejercicio (agrupa la base y los dos servicios)
+# Separado de otros proyectos de la cuenta; su entorno se llama "produccion".
+# ─────────────────────────────────────────────────────────────────────────────
+resource "render_project" "ejercicio5" {
+  name = var.nombre_proyecto
+  environments = {
+    "produccion" : {
+      name : "produccion",
+      protected_status : "unprotected"
+    }
+  }
+}
+
+locals {
+  entorno_id = render_project.ejercicio5.environments["produccion"].id
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 # Base de datos: PostgreSQL administrado (reemplaza a MariaDB en la nube)
 # ─────────────────────────────────────────────────────────────────────────────
 resource "render_postgres" "db" {
-  name          = "${var.prefijo}-db"
-  plan          = var.plan_db
-  region        = var.region
-  version       = "17"
-  database_name = "dbgestor"
-  database_user = "gestor"
+  name           = "${var.prefijo}-db"
+  plan           = var.plan_db
+  region         = var.region
+  version        = "17"
+  database_name  = "dbgestor"
+  database_user  = "gestor"
+  environment_id = local.entorno_id
 
   # Conexion externa cifrada (sslmode=require) desde los servicios web.
   ip_allow_list = [
@@ -27,6 +46,7 @@ locals {
 # ─────────────────────────────────────────────────────────────────────────────
 resource "render_web_service" "api" {
   name              = "${var.prefijo}-api"
+  environment_id    = local.entorno_id
   plan              = var.plan_web
   region            = var.region
   health_check_path = "/actuator/health"
@@ -63,6 +83,7 @@ resource "render_web_service" "api" {
 # ─────────────────────────────────────────────────────────────────────────────
 resource "render_web_service" "cliente" {
   name              = "${var.prefijo}-cliente"
+  environment_id    = local.entorno_id
   plan              = var.plan_web
   region            = var.region
   health_check_path = "/actuator/health"

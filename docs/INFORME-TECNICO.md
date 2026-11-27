@@ -101,7 +101,7 @@ El circuito cubre:
 
 | Archivo | Qué hace |
 |---|---|
-| `infra/terraform/main.tf` | `render_postgres` (PostgreSQL 17, TLS) y dos `render_web_service` (API desde `Ejercicio5`, Cliente desde `Ejercicio5Cliente`). La cadena de conexión se convierte a JDBC. |
+| `infra/terraform/main.tf` | `render_project` (proyecto "Ejercicio5 - Administrador de proyectos", entorno `produccion`) que agrupa: `render_postgres` (PostgreSQL 17, TLS) y dos `render_web_service` (API desde `Ejercicio5`, Cliente desde `Ejercicio5Cliente`). La cadena de conexión se convierte a JDBC. |
 | `infra/terraform/outputs.tf` | URL públicas e ID de los servicios, que usa Jenkins |
 | `infra/ansible/site.yml` | Red Docker, imagen de Jenkins, JCasC, Prometheus, Alertmanager, Blackbox, Grafana y contraseña de Grafana |
 | `infra/ansible/templates/jenkins.yaml.j2` | Usuario admin, 3 credenciales y los 2 jobs (Job DSL) |

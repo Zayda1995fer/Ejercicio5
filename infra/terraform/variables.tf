@@ -39,3 +39,9 @@ variable "prefijo" {
   type        = string
   default     = "admin-proyectos-zayda"
 }
+
+variable "nombre_proyecto" {
+  description = "Nombre del proyecto en el panel de Render"
+  type        = string
+  default     = "Ejercicio5 - Administrador de proyectos"
+}
