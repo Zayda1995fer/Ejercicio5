@@ -4,7 +4,14 @@
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path "$PSScriptRoot\..\..").Path
 if (-not (Test-Path "$PSScriptRoot\secrets.yml")) {
-    Copy-Item "$PSScriptRoot\secrets.yml.example" "$PSScriptRoot\secrets.yml"
+    # Plantilla vacia: llenala TU MISMA. secrets.yml esta en .gitignore y nunca se sube.
+    @'
+jenkins_admin_password: ""   # contrasena nueva del usuario admin de Jenkins (8+ caracteres)
+grafana_admin_password: ""   # contrasena nueva del usuario admin de Grafana (8+ caracteres)
+sonar_token: ""              # SonarCloud > My Account > Security > Generate token
+render_api_key: ""           # Render > Account Settings > API Keys
+render_owner_id: ""          # Render > Account Settings (usr-...)
+'@ | Set-Content -Encoding utf8 "$PSScriptRoot\secrets.yml"
     Write-Host "Se creo infra\ansible\secrets.yml. Llenalo con tus valores y vuelve a ejecutar." -ForegroundColor Yellow
     exit 1
 }

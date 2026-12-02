@@ -1,6 +1,0 @@
-# Copia este archivo como terraform.tfvars (ignorado por git) y ajusta los valores.
-api_repo_url     = "https://github.com/Zayda1995fer/Ejercicio5"
-cliente_repo_url = "https://github.com/Zayda1995fer/Ejercicio5Cliente"
-branch   = "main"
-region   = "ohio"
-prefijo  = "admin-proyectos-zayda"
