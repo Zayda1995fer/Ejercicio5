@@ -20,7 +20,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 docker run --rm `
     -v "${repo}:/repo" `
     -v //var/run/docker.sock:/var/run/docker.sock `
-    -e HOST_REPO_DIR="$($repo -replace '\','/')" `
+    -e HOST_REPO_DIR="$($repo -replace '\\','/')" `
     -e ANSIBLE_CONFIG=/repo/infra/ansible/ansible.cfg `
     ejercicio5/ansible:local ansible-playbook site.yml @args
 exit $LASTEXITCODE
