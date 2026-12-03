@@ -42,9 +42,17 @@ jobs:
   - script: |
       pipelineJob('{{ job_backend }}') {
         description('Backend (repo Ejercicio5): CI de la API y CD de todo el sistema. Compilacion, pruebas, JaCoCo, SonarCloud, Semgrep, Trivy, Terraform en Render, despliegue de API y Cliente, Postman/Newman, k6 y registros.')
+        // Los mismos parametros que declara Jenkinsfile.devops: asi no se pierden si Jenkins se recrea
         parameters {
-          stringParam('CLIENTE_COMMIT', '', 'Commit del frontend a desplegar (lo llena el job del frontend; vacio = ultimo commit de main)')
+          choiceParam('IAC_ACCION', ['plan', 'apply', 'ninguna'], 'Terraform: solo plan, aplicar cambios en Render, o saltar')
+          booleanParam('DESPLEGAR', true, 'Desplegar en Render si pasan pruebas, calidad y seguridad')
+          booleanParam('DESPLEGAR_CLIENTE', false, 'Desplegar tambien el frontend (ultimo commit de main) en una ejecucion normal')
           booleanParam('SOLO_DESPLIEGUE', false, 'Saltar el CI del backend (lo usa el job del frontend)')
+          stringParam('CLIENTE_COMMIT', '', 'Commit del frontend a desplegar (lo llena el job del frontend)')
+          booleanParam('SONAR_BLOQUEANTE', true, 'Detener el pipeline si falla el Quality Gate de SonarCloud')
+          booleanParam('PRUEBA_CARGA', false, 'Ejecutar la prueba de rendimiento con k6 contra Render')
+          stringParam('K6_VUS', '10', 'Usuarios virtuales maximos de k6 (carga controlada)')
+          stringParam('K6_DURACION', '2m', 'Duracion de la etapa sostenida de k6')
         }
         properties {
           disableConcurrentBuilds()
@@ -70,6 +78,10 @@ jobs:
   - script: |
       pipelineJob('{{ job_frontend }}') {
         description('Frontend (repo Ejercicio5Cliente): compilacion, pruebas JUnit y Jest, JaCoCo, SonarCloud, Semgrep y Trivy. Si todo pasa, dispara el despliegue en {{ job_backend }}.')
+        parameters {
+          booleanParam('DESPLEGAR', true, 'Disparar el despliegue en Render (job ejercicio5-devops) si todo pasa')
+          booleanParam('SONAR_BLOQUEANTE', true, 'Detener el pipeline si falla el Quality Gate de SonarCloud')
+        }
         properties {
           disableConcurrentBuilds()
         }

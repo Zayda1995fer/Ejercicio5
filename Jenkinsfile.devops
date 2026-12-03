@@ -43,7 +43,7 @@ pipeline {
 
     options {
         timestamps()
-        timeout(time: 75, unit: 'MINUTES')
+        timeout(time: 90, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '15'))
     }
 
@@ -101,8 +101,10 @@ pipeline {
                             script {
                                 int rc = sh(returnStatus: true, script: '''
                                     docker run --rm --volumes-from jenkins -w "$WORKSPACE" -e SONAR_TOKEN \
+                                      -e SONAR_SCANNER_OPTS="-Djava.net.preferIPv4Stack=true" \
                                       sonarsource/sonar-scanner-cli:11 sonar-scanner \
                                       -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300 \
+                                      -Dsonar.scanner.connectTimeout=60 -Dsonar.scanner.socketTimeout=300 \
                                       -Dsonar.scm.revision=$GIT_COMMIT
                                 ''')
                                 if (rc != 0) {
