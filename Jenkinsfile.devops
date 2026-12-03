@@ -120,10 +120,13 @@ pipeline {
                     parallel {
                         stage('SAST (Semgrep)') {
                             steps {
+                                // La imagen exige el codigo en /src si existe SEMGREP_IN_DOCKER; aqui el workspace
+                                // llega por --volumes-from, asi que se quita esa variable antes de analizar
                                 enContenedor('semgrep/semgrep:1.95.0',
-                                    "semgrep scan --metrics=off --config p/java --config p/owasp-top-ten --config p/secrets --config p/dockerfile --config p/terraform " +
+                                    "-c \"unset SEMGREP_IN_DOCKER; semgrep scan --metrics=off --config p/java --config p/owasp-top-ten --config p/secrets --config p/dockerfile --config p/terraform " +
                                     "--exclude 'target' --exclude 'mvnw' --exclude 'reportes' " +
-                                    "--json --output ${env.REPORTES}/semgrep.json --sarif-output=${env.REPORTES}/semgrep.sarif --text-output=${env.REPORTES}/semgrep.txt")
+                                    "--json --output ${env.REPORTES}/semgrep.json --sarif-output=${env.REPORTES}/semgrep.sarif --text-output=${env.REPORTES}/semgrep.txt\"",
+                                    '--entrypoint sh')
                                 script {
                                     def r = readJSON file: "${env.REPORTES}/semgrep.json"
                                     int errores = r.results.count { it.extra.severity == 'ERROR' }
@@ -135,11 +138,11 @@ pipeline {
                         stage('Dependencias y configuracion (Trivy)') {
                             steps {
                                 enContenedor('aquasec/trivy:0.58.1',
-                                    "fs --no-progress --scanners vuln,secret,misconfig --skip-dirs target --skip-dirs reportes " +
+                                    "fs --no-progress --timeout 30m --scanners vuln,secret,misconfig --skip-dirs target --skip-dirs reportes " +
                                     "--format table --output ${env.REPORTES}/trivy.txt .", '-v trivy-cache:/root/.cache')
                                 // Falla solo con vulnerabilidades CRITICAS que tengan correccion disponible
                                 enContenedor('aquasec/trivy:0.58.1',
-                                    "fs --no-progress --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --skip-dirs target --skip-dirs reportes .",
+                                    "fs --no-progress --timeout 30m --skip-db-update --skip-java-db-update --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --skip-dirs target --skip-dirs reportes .",
                                     '-v trivy-cache:/root/.cache')
                             }
                         }
