@@ -102,6 +102,7 @@ pipeline {
                                 int rc = sh(returnStatus: true, script: '''
                                     docker run --rm --volumes-from jenkins -w "$WORKSPACE" -e SONAR_TOKEN \
                                       -e SONAR_SCANNER_OPTS="-Djava.net.preferIPv4Stack=true" \
+                                      -v sonar-cache:/opt/sonar-scanner/.sonar/cache \
                                       sonarsource/sonar-scanner-cli:11 sonar-scanner \
                                       -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=300 \
                                       -Dsonar.scanner.connectTimeout=60 -Dsonar.scanner.socketTimeout=300 \
