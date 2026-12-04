@@ -1,5 +1,8 @@
 # Guion de demostración y defensa técnica
 
+**Zayda Fernanda Vargas Vargas** · No. de control 1223100423 · Grupo GIDS6102-E
+Gestión del Proceso de Desarrollo de Software · Prof. Enrique Ramírez Ortíz · UTNG, Ingeniería en Desarrollo y Gestión de Software
+
 **Revisión presencial:** viernes 4 de diciembre de 2026 · **Duración sugerida:** 15–20 min.
 La rúbrica evalúa el *funcionamiento real, no solo la instalación*. Por eso cada bloque muestra algo ejecutándose.
 
@@ -102,3 +105,23 @@ Contar 2 o 3 incidencias de la bitácora con su ciclo completo (problema → evi
 | ¿Por qué no trazas? | Son dos servicios síncronos sin colas: las métricas por endpoint (p95 por URI) y los logs bastan. El documento las pide "cuando sean aplicables". |
 | ¿Qué limitaciones tiene? | Plan gratuito (CPU y arranque en frío), monitoreo local, H-03 (contraseñas en texto plano) y H-04 (API sin autenticación). |
 | ¿Qué mejorarías? | BCrypt + Spring Security, comprimir los recursos del frontend, backend remoto para el estado de Terraform y alertas a correo o Slack. |
+
+## Guion hablado: qué decir en cada bloque
+
+**Apertura (30 s):** "Mi proyecto es el administrador de proyectos Ejercicio5. Implementé un circuito DevOps completo: cada push pasa por pruebas, calidad y seguridad; si todo pasa, Terraform y Jenkins lo despliegan en Render, y Prometheus y Grafana lo monitorean. Todo lo que voy a mostrar son ejecuciones reales."
+
+**Bloque 1 · Arquitectura:** "Tengo dos repositorios: el backend, donde también vive la infraestructura, y el frontend. Jenkins corre en Docker en el puerto 8085. La nube es Render: la API, el cliente y una base PostgreSQL 17 con TLS. El monitoreo corre en mi equipo y consulta la nube por HTTPS."
+
+**Bloque 2 · IaC:** "Terraform creó en un solo apply los 4 recursos: el proyecto, la base y los dos servicios (build #11, 'Resources: 4 added'). Ahora el plan dice 'No changes': la nube coincide con el código. Ansible configura Jenkins, Prometheus, Grafana y Alertmanager; los usuarios, credenciales y jobs de Jenkins no se crearon a mano, vienen de JCasC."
+
+**Bloque 3 · Despliegue:** "La API responde UP en /actuator/health y el cliente consume la API desplegada. Lo verifica Newman en cada build: 57 de 57 aserciones contra Render, con 380 ms de promedio."
+
+**Bloque 4 · CI/CD:** "El pipeline del backend tiene estas etapas: compilar y probar con JaCoCo al 100 % (63 pruebas), SonarCloud con Quality Gate aprobado, Semgrep sin hallazgos graves, Trivy sin vulnerabilidades en dependencias, Terraform, despliegue, Newman, k6 y registros. Si una compuerta falla no se despliega: los builds rojos que se ven nunca llegaron a Render. SonarCloud me encontró un XSS real en el frontend y lo corregí cambiando innerHTML por textContent."
+
+**Bloque 5 · Monitoreo:** "Grafana muestra disponibilidad, uptime, throughput, errores, latencia p95/p99, CPU, memoria, conexiones a la base y builds. Tengo 6 reglas de alerta; por ejemplo PipelineFallido se activó con los builds fallidos y llegó a Alertmanager. Los registros de Render se descargan en cada build."
+
+**Bloque 6 · Rendimiento:** "Con k6 y 10 usuarios durante 2 minutos: 1 483 peticiones, 0 % de errores, p95 de 390 ms y checks al 100 %; se cumplen todos los umbrales. En local el p95 era 35 ms; la diferencia es la red y el plan gratuito con 0.1 CPU, que es el cuello de botella."
+
+**Bloque 7 · Fallos:** "Tuve 16 incidencias documentadas. Tres ejemplos: la API key de Render era de solo lectura y Terraform no podía crear nada; el reloj de Windows iba 63 segundos adelantado y hacía fallar Newman y SonarCloud; y el frontend salía sin imágenes porque nunca se versionaron, así que las agregué y comprimí los videos de 80 MB."
+
+**Cierre (20 s):** "Como mejoras: BCrypt y Spring Security para las contraseñas, estado remoto de Terraform y alertas por correo. Gracias."
