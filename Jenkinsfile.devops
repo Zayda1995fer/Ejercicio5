@@ -250,7 +250,7 @@ pipeline {
                 enContenedor('grafana/k6:0.54.0',
                     "run --summary-export ${env.REPORTES}/k6-resumen.json --out experimental-prometheus-rw rendimiento/k6-admin-proyectos.js",
                     "--network devops -e BASE_URL=${env.API_URL} -e VUS=${params.K6_VUS} -e DURACION=${params.K6_DURACION} " +
-                    "-e K6_PROMETHEUS_RW_SERVER_URL=http://prometheus:9090/api/v1/write -e K6_PROMETHEUS_RW_TREND_STATS=p(95),p(99),avg,max " +
+                    "-e K6_PROMETHEUS_RW_SERVER_URL=http://prometheus:9090/api/v1/write -e K6_PROMETHEUS_RW_TREND_STATS='p(95),p(99),avg,max' " +
                     "-e K6_WEB_DASHBOARD=true -e K6_WEB_DASHBOARD_EXPORT=${env.REPORTES}/k6-reporte.html")
             }
             post {
