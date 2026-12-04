@@ -11,8 +11,8 @@ job_frontend: "ejercicio5cliente-ci"
 # URLs publicas que entrega Terraform (terraform output api_url / cliente_url).
 # Vacias = Prometheus todavia no monitorea la nube. Llenalas despues del primer apply.
 # OJO: en Render los subdominios son globales; usa SIEMPRE las URL que devuelve Terraform.
-api_url: ""
-cliente_url: ""
+api_url: "https://admin-proyectos-zayda-api.onrender.com"
+cliente_url: "https://admin-proyectos-zayda-cliente.onrender.com"
 
 red_docker: devops
 puertos:

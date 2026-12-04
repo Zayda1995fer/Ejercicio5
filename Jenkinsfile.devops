@@ -21,7 +21,13 @@ def desplegarRender(String nombre, String serviceId, String commit) {
             else cuerpo="{\\"clearCache\\":\\"do_not_clear\\"}"; fi
             respuesta=$(curl -sf -X POST "https://api.render.com/v1/services/$SERVICE_ID/deploys" \
                 -H "Authorization: Bearer $RENDER_API_KEY" -H "Content-Type: application/json" -d "$cuerpo")
-            deploy=$(echo "$respuesta" | jq -r '.id')
+            deploy=$(echo "$respuesta" | jq -r '.id // empty' 2>/dev/null || true)
+            if [ -z "$deploy" ]; then
+                # Render responde 202 sin cuerpo cuando el deploy queda en cola detras de otro
+                sleep 5
+                deploy=$(curl -sf "https://api.render.com/v1/services/$SERVICE_ID/deploys?limit=1" \
+                    -H "Authorization: Bearer $RENDER_API_KEY" | jq -r '.[0].deploy.id')
+            fi
             echo "$SERVICIO: deploy $deploy (commit ${COMMIT:-ultimo de main})"
             for i in $(seq 1 90); do
                 estado=$(curl -sf "https://api.render.com/v1/services/$SERVICE_ID/deploys/$deploy" \
