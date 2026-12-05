@@ -149,7 +149,9 @@ El circuito cubre:
 
 ![Salud de la API en Render](capturas/31-api-health-render.png)
 
-![Cliente desplegado en Render](capturas/30-app-login-render.png)
+![Cliente desplegado en Render: página de inicio](capturas/30-app-login-render.png)
+
+![Cliente desplegado en Render: inicio de sesión](capturas/32-app-pantalla-login-render.png)
 
 ## 7. Reportes
 
