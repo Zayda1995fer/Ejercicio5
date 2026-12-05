@@ -231,6 +231,8 @@ pipeline {
                             if [ "$codigo" = "200" ]; then echo "OK $url"; break; fi
                             echo "Esperando $url ($codigo)"; sleep 10
                         done
+                        # Calentamiento de la JVM recien desplegada (0.1 CPU): las primeras respuestas son lentas
+                        for i in 1 2 3 4 5; do curl -s -o /dev/null --max-time 60 "$url" || true; done
                     done
                 '''
                 enContenedor('postman/newman:6-alpine',
